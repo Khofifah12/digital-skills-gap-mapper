@@ -1,0 +1,12 @@
+﻿topic,n_docs,share_%,kata_kunci,label_acuan_dominan,kemurnian_%
+0,1233,31.7,"java, c, functions, python, handling, git",Programming Fundamentals,100.0
+1,938,24.1,"systems, system, analysis, architecture, digital, modeling",Information Systems,100.0
+2,590,15.2,"database, data, backup recovery, recovery, backup, performance",Database Management,100.0
+3,297,7.6,"administration, troubleshooting, linux, incident, access, access control",Network Administration,100.0
+4,253,6.5,"software, testing, integration, risk, devops, collaboration",Software Engineering,100.0
+5,185,4.8,"development, deployment, analytics, php, security, git",Web Technologies,100.0
+6,115,3.0,"graphics, computer, digital, computing, modeling, systems",Computer Graphics,100.0
+7,76,2.0,"methods, statistical, operations, optimization, testing, data",Mathematics and Statistics,100.0
+8,74,1.9,"automation, computing, planning, collaboration, analytics, reporting",Business Applications,83.8
+9,23,0.6,"methods, review, statistical, computing, analysis, project",Research Methods,100.0
+10,16,0.4,"methods, computing, operations, statistical, optimization, azure",Mathematics and Statistics,100.0
