@@ -1,4 +1,7 @@
-    st.subheader("Ringkasan hasil pemetaan")
+    from pathlib import Path
+    import pickle
+    import pandas as pd
+    import streamlit as st    st.subheader("Ringkasan hasil pemetaan")
     c1, c2, c3 = st.columns(3)
     c1.metric("Topik lowongan", f"{len(job_topics):,}")
     c2.metric("Topik kursus", f"{len(course_topics):,}")
