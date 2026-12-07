@@ -1,4 +1,12 @@
+import sys
+import numpy as np
+import sklearn
+import bertopic
 
+print("Python:", sys.version)
+print("NumPy:", np.__version__)
+print("Scikit-learn:", sklearn.__version__)
+print("BERTopic:", bertopic.__version__)
 import os
 import pickle
 from pathlib import Path
