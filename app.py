@@ -1,3 +1,4 @@
+
 import sys
 import numpy as np
 import sklearn
@@ -7,11 +8,11 @@ print("Python:", sys.version)
 print("NumPy:", np.__version__)
 print("Scikit-learn:", sklearn.__version__)
 print("BERTopic:", bertopic.__version__)
+
 import os
 import pickle
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -80,6 +81,9 @@ gap_df = load_csv("digital_skills_gap_report.csv")
 job_topics_df = load_csv("job_topics.csv")
 course_topics_df = load_csv("course_topics.csv")
 
+# DATA LOWONGAN INDIVIDUAL
+job_listings_df = load_csv("job_listings_with_topics.csv")
+
 
 # =========================================================
 # MEMUAT MODEL DARI HUGGING FACE
@@ -87,6 +91,14 @@ course_topics_df = load_csv("course_topics.csv")
 
 @st.cache_resource
 def load_job_model():
+
+    if sys.version_info >= (3, 14):
+        raise RuntimeError(
+            "Model pickle belum dapat dimuat dengan aman pada "
+            "Python 3.14 karena kompatibilitas objek internal Numba. "
+            "Gunakan Python 3.13 dengan versi library yang sesuai."
+        )
+
     model_path = hf_hub_download(
         repo_id=HF_REPO_ID,
         filename=HF_MODEL_FILE,
@@ -109,6 +121,7 @@ def load_embedding_model():
 # =========================================================
 
 def find_column(dataframe, candidates):
+
     if dataframe.empty:
         return None
 
@@ -125,11 +138,14 @@ def find_column(dataframe, candidates):
 
 
 def get_topic_name(model, topic_id):
+
     try:
         words = model.get_topic(int(topic_id))
 
         if words:
-            return ", ".join(word for word, score in words[:10])
+            return ", ".join(
+                word for word, score in words[:10]
+            )
 
     except Exception:
         pass
@@ -138,6 +154,7 @@ def get_topic_name(model, topic_id):
 
 
 def find_gap_information(topic_id):
+
     if gap_df.empty:
         return None
 
@@ -151,10 +168,8 @@ def find_gap_information(topic_id):
 
     values = gap_df[topic_col].astype(str)
 
-    # Format label pada laporan: T{id}: nama topik
     matched = values.str.startswith(f"T{topic_id}:")
 
-    # Alternatif jika laporan menggunakan ID numerik
     if not matched.any():
         matched = values == str(topic_id)
 
@@ -165,6 +180,7 @@ def find_gap_information(topic_id):
 
 
 def display_gap_information(topic_id):
+
     result = find_gap_information(topic_id)
 
     if result is None:
@@ -174,13 +190,16 @@ def display_gap_information(topic_id):
         )
         return
 
-    st.markdown("#### Informasi kesenjangan keterampilan")
+    st.markdown("#### Informasi Kesenjangan Keterampilan")
 
     for column in gap_df.columns:
+
         value = result[column]
 
         if pd.notna(value):
-            st.write(f"**{column.replace('_', ' ').title()}:** {value}")
+            st.write(
+                f"**{column.replace('_', ' ').title()}:** {value}"
+            )
 
 
 # =========================================================
@@ -242,12 +261,15 @@ with tab1:
     st.subheader("Laporan Digital Skills Gap")
 
     if not gap_df.empty:
+
         st.dataframe(
             gap_df,
             use_container_width=True,
             hide_index=True
         )
+
     else:
+
         st.warning(
             "File digital_skills_gap_report.csv belum ditemukan."
         )
@@ -261,12 +283,8 @@ with tab1:
         "teknologi dan deskripsi kursus online."
     )
 
-    st.write(
-        "- Data lowongan kerja: 15.247 data."
-    )
-    st.write(
-        "- Data kursus online: 3.892 data."
-    )
+    st.write("- Data lowongan kerja: 15.247 data.")
+    st.write("- Data kursus online: 3.892 data.")
 
 
 # =========================================================
@@ -285,27 +303,35 @@ with tab2:
     col1, col2 = st.columns(2)
 
     with col1:
+
         st.markdown("#### Topik Lowongan Kerja")
 
         if not job_topics_df.empty:
+
             st.dataframe(
                 job_topics_df,
                 use_container_width=True,
                 hide_index=True
             )
+
         else:
+
             st.warning("Data topik lowongan tidak ditemukan.")
 
     with col2:
+
         st.markdown("#### Topik Kursus Online")
 
         if not course_topics_df.empty:
+
             st.dataframe(
                 course_topics_df,
                 use_container_width=True,
                 hide_index=True
             )
+
         else:
+
             st.warning("Data topik kursus tidak ditemukan.")
 
 
@@ -339,21 +365,35 @@ with tab3:
     ):
 
         if not job_text.strip():
-            st.warning("Masukkan deskripsi lowongan terlebih dahulu.")
+
+            st.warning(
+                "Masukkan deskripsi lowongan terlebih dahulu."
+            )
 
         elif len(job_text.strip()) < 20:
+
             st.warning(
                 "Deskripsi terlalu pendek. Masukkan teks "
                 "yang lebih lengkap agar analisis lebih bermakna."
             )
 
+        elif sys.version_info >= (3, 14):
+
+            st.error(
+                "Fitur prediksi belum dapat dijalankan pada Python 3.14. "
+                "Gunakan Python 3.13 agar kompatibel dengan model."
+            )
+
         else:
+
             try:
+
                 with st.spinner(
                     "Memuat model dan menganalisis teks..."
                 ):
 
                     model = load_job_model()
+
                     embedding_model = load_embedding_model()
 
                     embeddings = embedding_model.encode(
@@ -371,12 +411,14 @@ with tab3:
                 st.success("Analisis berhasil dilakukan!")
 
                 if topic_id == -1:
+
                     st.warning(
                         "Teks tidak masuk ke dalam topik tertentu "
                         "berdasarkan model BERTopic."
                     )
 
                 else:
+
                     st.markdown("### Hasil Analisis")
 
                     st.metric(
@@ -389,6 +431,7 @@ with tab3:
                     st.markdown("#### Kata Kunci Topik")
 
                     if topic_words:
+
                         keywords_df = pd.DataFrame(
                             topic_words[:10],
                             columns=["Kata Kunci", "Bobot"]
@@ -402,7 +445,9 @@ with tab3:
 
                     st.markdown("#### Interpretasi Topik")
 
-                    st.write(get_topic_name(model, topic_id))
+                    st.write(
+                        get_topic_name(model, topic_id)
+                    )
 
                     display_gap_information(topic_id)
 
@@ -412,6 +457,7 @@ with tab3:
                     )
 
             except Exception as e:
+
                 st.error("Analisis teks gagal dijalankan.")
                 st.exception(e)
 
@@ -425,106 +471,442 @@ with tab4:
     st.subheader("Data Lowongan Kerja")
 
     st.write(
-        "Bagian ini menampilkan data lowongan kerja "
-        "yang tersedia dalam file job_topics.csv."
+        "Bagian ini menampilkan data lowongan kerja individual "
+        "beserta hasil pengelompokan topik menggunakan BERTopic."
     )
 
-    if not job_topics_df.empty:
+    if not job_listings_df.empty:
+
+        filtered_df = job_listings_df.copy()
+
+        # -------------------------------------------------
+        # RINGKASAN DATA
+        # -------------------------------------------------
+
+        total_jobs = len(filtered_df)
+
+        topic_col = find_column(
+            filtered_df,
+            ["bertopic_topic", "topic", "topic_id"]
+        )
+
+        if topic_col is not None:
+
+            topic_values = pd.to_numeric(
+                filtered_df[topic_col],
+                errors="coerce"
+            )
+
+            total_topics = topic_values[
+                topic_values != -1
+            ].nunique()
+
+        else:
+
+            total_topics = 0
+
+        sector_col = find_column(
+            filtered_df,
+            ["sector", "sektor"]
+        )
+
+        total_sectors = (
+            filtered_df[sector_col].nunique()
+            if sector_col is not None
+            else 0
+        )
+
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+
+            st.metric(
+                "Total Lowongan",
+                f"{total_jobs:,}".replace(",", ".")
+            )
+
+        with col2:
+
+            st.metric(
+                "Jumlah Topik",
+                total_topics
+            )
+
+        with col3:
+
+            st.metric(
+                "Jumlah Sektor",
+                total_sectors
+            )
+
+        st.divider()
+
+        # -------------------------------------------------
+        # IDENTIFIKASI KOLOM
+        # -------------------------------------------------
 
         title_col = find_column(
-            job_topics_df,
+            filtered_df,
             [
+                "role_title",
                 "title",
                 "job_title",
                 "position",
-                "job_position",
-                "judul",
-                "nama_pekerjaan",
-                "role"
+                "judul"
             ]
         )
 
-        text_col = find_column(
-            job_topics_df,
+        description_col = find_column(
+            filtered_df,
             [
-                "document",
-                "text",
                 "description",
                 "job_description",
-                "deskripsi",
-                "content",
-                "clean_text"
+                "text",
+                "document",
+                "deskripsi"
             ]
         )
 
-        topic_col = find_column(
-            job_topics_df,
-            [
-                "Topic",
-                "topic",
-                "topic_id",
-                "topik"
-            ]
+        location_col = find_column(
+            filtered_df,
+            ["location", "lokasi"]
         )
 
-        if title_col or text_col:
+        sector_col = find_column(
+            filtered_df,
+            ["sector", "sektor"]
+        )
 
-            search = st.text_input(
-                "Cari posisi atau deskripsi pekerjaan:",
-                placeholder="Contoh: Data Analyst, Python, SQL"
+        # -------------------------------------------------
+        # PENCARIAN DATA
+        # -------------------------------------------------
+
+        st.markdown("#### Cari Lowongan")
+
+        keyword = st.text_input(
+            "Cari berdasarkan judul atau deskripsi pekerjaan:",
+            placeholder="Contoh: Data Analyst, Python, SQL..."
+        )
+
+        if keyword.strip():
+
+            searchable_columns = [
+                col for col in [
+                    title_col,
+                    description_col,
+                    location_col,
+                    sector_col
+                ]
+                if col is not None
+            ]
+
+            search_mask = pd.Series(
+                False,
+                index=filtered_df.index
             )
 
-            filtered_df = job_topics_df.copy()
+            for col in searchable_columns:
 
-            if search.strip():
-                searchable_cols = [
-                    col for col in [title_col, text_col]
-                    if col is not None
-                ]
-
-                mask = pd.Series(
-                    False,
-                    index=filtered_df.index
+                search_mask |= (
+                    filtered_df[col]
+                    .fillna("")
+                    .astype(str)
+                    .str.contains(
+                        keyword,
+                        case=False,
+                        regex=False
+                    )
                 )
 
-                for col in searchable_cols:
-                    mask |= (
-                        filtered_df[col]
-                        .fillna("")
-                        .astype(str)
-                        .str.contains(
-                            search,
-                            case=False,
-                            regex=False
-                        )
+            filtered_df = filtered_df[search_mask]
+
+        # -------------------------------------------------
+        # FILTER TOPIK
+        # -------------------------------------------------
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            if topic_col is not None:
+
+                available_topics = sorted(
+                    pd.to_numeric(
+                        filtered_df[topic_col],
+                        errors="coerce"
                     )
+                    .dropna()
+                    .unique()
+                    .tolist()
+                )
 
-                filtered_df = filtered_df[mask]
+                selected_topic = st.selectbox(
+                    "Filter berdasarkan topik:",
+                    ["Semua Topik"] + available_topics
+                )
 
-            st.write(
-                f"Jumlah data yang ditemukan: {len(filtered_df)}"
+                if selected_topic != "Semua Topik":
+
+                    filtered_df = filtered_df[
+                        pd.to_numeric(
+                            filtered_df[topic_col],
+                            errors="coerce"
+                        ) == selected_topic
+                    ]
+
+        # -------------------------------------------------
+        # FILTER SEKTOR
+        # -------------------------------------------------
+
+        with col2:
+
+            if sector_col is not None:
+
+                sectors = sorted(
+                    filtered_df[sector_col]
+                    .dropna()
+                    .astype(str)
+                    .unique()
+                    .tolist()
+                )
+
+                selected_sector = st.selectbox(
+                    "Filter berdasarkan sektor:",
+                    ["Semua Sektor"] + sectors
+                )
+
+                if selected_sector != "Semua Sektor":
+
+                    filtered_df = filtered_df[
+                        filtered_df[sector_col].astype(str)
+                        == selected_sector
+                    ]
+
+        # -------------------------------------------------
+        # FILTER LOKASI
+        # -------------------------------------------------
+
+        if location_col is not None:
+
+            locations = sorted(
+                filtered_df[location_col]
+                .dropna()
+                .astype(str)
+                .unique()
+                .tolist()
             )
 
+            selected_location = st.selectbox(
+                "Filter berdasarkan lokasi:",
+                ["Semua Lokasi"] + locations
+            )
+
+            if selected_location != "Semua Lokasi":
+
+                filtered_df = filtered_df[
+                    filtered_df[location_col].astype(str)
+                    == selected_location
+                ]
+
+        st.divider()
+
+        # -------------------------------------------------
+        # TABEL LOWONGAN
+        # -------------------------------------------------
+
+        st.markdown("#### Daftar Lowongan Kerja")
+
+        st.write(
+            f"Menampilkan **{len(filtered_df):,}** data lowongan."
+        )
+
+        if not filtered_df.empty:
+
+            display_columns = [
+                col for col in [
+                    "posting_id",
+                    "role_title",
+                    "sector",
+                    "location",
+                    "bertopic_topic",
+                    "bertopic_probability"
+                ]
+                if col in filtered_df.columns
+            ]
+
+            if not display_columns:
+                display_columns = filtered_df.columns.tolist()
+
             st.dataframe(
-                filtered_df,
+                filtered_df[display_columns],
                 use_container_width=True,
                 hide_index=True
             )
 
-        else:
-            st.info(
-                "File job_topics.csv saat ini belum memiliki "
-                "kolom judul atau deskripsi lowongan. "
-                "File yang tersedia tampaknya berisi ringkasan topik, "
-                "bukan daftar lowongan individual."
+            # -------------------------------------------------
+            # DETAIL LOWONGAN
+            # -------------------------------------------------
+
+            st.divider()
+
+            st.markdown("#### Detail Lowongan")
+
+            detail_df = filtered_df.reset_index(drop=True)
+
+            if title_col is not None:
+
+                detail_title_col = title_col
+
+                selected_index = st.selectbox(
+                    "Pilih lowongan untuk melihat detail:",
+                    options=range(len(detail_df)),
+                    format_func=lambda i: str(
+                        detail_df.loc[i, detail_title_col]
+                    )
+                )
+
+                selected_job = detail_df.loc[selected_index]
+
+                st.markdown(
+                    f"### {selected_job[title_col]}"
+                )
+
+                # Informasi dasar
+                info_col1, info_col2 = st.columns(2)
+
+                with info_col1:
+
+                    if sector_col:
+                        st.write(
+                            f"**Sektor:** {selected_job[sector_col]}"
+                        )
+
+                    if location_col:
+                        st.write(
+                            f"**Lokasi:** {selected_job[location_col]}"
+                        )
+
+                    if "company_size" in detail_df.columns:
+                        st.write(
+                            f"**Ukuran Perusahaan:** "
+                            f"{selected_job['company_size']}"
+                        )
+
+                with info_col2:
+
+                    if topic_col:
+                        st.write(
+                            f"**Topik BERTopic:** "
+                            f"{selected_job[topic_col]}"
+                        )
+
+                    if "bertopic_probability" in detail_df.columns:
+                        st.write(
+                            f"**Probabilitas Topik:** "
+                            f"{selected_job['bertopic_probability']}"
+                        )
+
+                    if "technical_term_count" in detail_df.columns:
+                        st.write(
+                            f"**Jumlah Istilah Teknis:** "
+                            f"{selected_job['technical_term_count']}"
+                        )
+
+                # Informasi gaji
+                salary_min = selected_job.get(
+                    "salary_min_idr_month"
+                )
+
+                salary_max = selected_job.get(
+                    "salary_max_idr_month"
+                )
+
+                st.markdown("**Informasi Gaji:**")
+
+                if pd.notna(salary_min) or pd.notna(salary_max):
+
+                    min_text = (
+                        f"Rp {salary_min:,.0f}"
+                        if pd.notna(salary_min)
+                        else "Tidak tersedia"
+                    )
+
+                    max_text = (
+                        f"Rp {salary_max:,.0f}"
+                        if pd.notna(salary_max)
+                        else "Tidak tersedia"
+                    )
+
+                    st.write(
+                        f"{min_text} - {max_text} per bulan"
+                    )
+
+                else:
+
+                    st.write("Informasi gaji tidak tersedia.")
+
+                # Deskripsi
+                st.markdown("**Deskripsi Pekerjaan:**")
+
+                if description_col:
+
+                    st.write(
+                        selected_job[description_col]
+                    )
+
+                else:
+
+                    st.info(
+                        "Deskripsi pekerjaan tidak tersedia."
+                    )
+
+                # Informasi teknis
+                if "technical_density_pct" in detail_df.columns:
+
+                    st.write(
+                        "**Kepadatan Istilah Teknis:** "
+                        f"{selected_job['technical_density_pct']}"
+                    )
+
+                if "quality_score_1_to_10" in detail_df.columns:
+
+                    st.write(
+                        "**Skor Kualitas Data:** "
+                        f"{selected_job['quality_score_1_to_10']}"
+                    )
+
+            # -------------------------------------------------
+            # DOWNLOAD DATA
+            # -------------------------------------------------
+
+            st.divider()
+
+            st.subheader("Unduh Data Lowongan")
+
+            csv_data = filtered_df.to_csv(
+                index=False
+            ).encode("utf-8")
+
+            st.download_button(
+                label="Download Data Lowongan (CSV)",
+                data=csv_data,
+                file_name="data_lowongan_kerja.csv",
+                mime="text/csv",
+                use_container_width=True
             )
 
-            st.write("Kolom yang tersedia:")
-            st.write(list(job_topics_df.columns))
+        else:
+
+            st.warning(
+                "Tidak ditemukan lowongan yang sesuai "
+                "dengan pencarian atau filter."
+            )
 
     else:
+
         st.warning(
-            "File job_topics.csv belum ditemukan."
+            "File job_listings_with_topics.csv belum ditemukan. "
+            "Pastikan file sudah tersedia di repository GitHub."
         )
 
 
